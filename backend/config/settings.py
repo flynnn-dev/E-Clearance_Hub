@@ -21,6 +21,10 @@ def env_bool(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def env_list(name: str) -> list[str]:
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured(
@@ -29,7 +33,7 @@ if not SECRET_KEY:
 
 DEBUG = env_bool("DEBUG", False)
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", *env_list("ALLOWED_HOSTS")]
 
 INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
@@ -126,16 +130,17 @@ REST_FRAMEWORK = {
     ],
 }
 
-CORS_ALLOWED_ORIGINS = [
+_LOCAL_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+CORS_ALLOWED_ORIGINS = [*_LOCAL_ORIGINS, *env_list("CORS_ALLOWED_ORIGINS")]
+# Preview and production frontends on Vercel. The React app sends a token
+# header, so another Vercel site still cannot read this app's login.
+CORS_ALLOWED_ORIGIN_REGEXES = [r"^https://[\w.-]+\.vercel\.app$"]
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CSRF_TRUSTED_ORIGINS = [*_LOCAL_ORIGINS, *env_list("CSRF_TRUSTED_ORIGINS")]
 
 MAILERS = {
     "default": {

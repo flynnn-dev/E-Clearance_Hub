@@ -1,0 +1,66 @@
+[
+  {
+    "student_id": "2026-0001",
+    "full_name": "Sample Student One",
+    "program": "BS Information Technology",
+    "year_level": "2",
+    "email": "student@dnsc-clearance.local",
+    "enrollment_status": "ENROLLED"
+  },
+  {
+    "student_id": "2026-0002",
+    "full_name": "Sample Student Two",
+    "program": "BS Information Technology",
+    "year_level": "3",
+    "email": "sample.two@example.test",
+    "enrollment_status": "ENROLLED"
+  },
+  {
+    "student_id": "2026-0003",
+    "full_name": "Sample Student Three",
+    "program": "BS Computer Science",
+    "year_level": "1",
+    "email": "sample.three@example.test",
+    "enrollment_status": "ENROLLED"
+  },
+  {
+    "student_id": "2026-0004",
+    "full_name": "Sample Student Four",
+    "program": "BS Computer Science",
+    "year_level": "4",
+    "email": "sample.four@example.test",
+    "enrollment_status": "LOA"
+  },
+  {
+    "student_id": "2026-0005",
+    "full_name": "Sample Student Five",
+    "program": "BS Information Systems",
+    "year_level": "2",
+    "email": "sample.five@example.test",
+    "enrollment_status": "ENROLLED"
+  },
+  {
+    "student_id": "2026-0006",
+    "full_name": "Sample Student Six",
+    "program": "BS Information Technology",
+    "year_level": "1",
+    "email": "sample.six@example.test",
+    "enrollment_status": "ENROLLED"
+  },
+  {
+    "student_id": "2026-0007",
+    "full_name": "Sample Student Seven",
+    "program": "BS Information Systems",
+    "year_level": "3",
+    "email": "sample.seven@example.test",
+    "enrollment_status": "ENROLLED"
+  },
+  {
+    "student_id": "2026-0008",
+    "full_name": "Sample Student Eight",
+    "program": "BS Computer Science",
+    "year_level": "2",
+    "email": "sample.eight@example.test",
+    "enrollment_status": "ENROLLED"
+  }
+]

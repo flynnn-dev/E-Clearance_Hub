@@ -1,5 +1,5 @@
 # Frontend
 
-React, TypeScript, Vite, and Tailwind client for the DNSC e-Clearance Hub.
+React, TypeScript, and Vite client for the DNSC e-Clearance Hub.
 
-Setup and run instructions are in the repository README. The app reads `VITE_API_BASE_URL` from `.env` and sends every request to the Django API.
+Setup and run commands are in the repository `README.md`. The app calls Django at the address in `.env` (`VITE_API_BASE_URL`). It does not connect to MySQL.

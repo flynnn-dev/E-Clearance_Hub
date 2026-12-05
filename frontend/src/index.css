@@ -1,25 +1,73 @@
 @import "tailwindcss";
 
 @theme {
-  --color-dnsc-green: #006b21;
-  --color-dnsc-green-dark: #004d18;
-  --color-dnsc-yellow: #f5d900;
-  --color-dnsc-ink: #142016;
-  --color-dnsc-muted: #5c675f;
-  --color-dnsc-line: #d9e0db;
-  --color-dnsc-canvas: #f4f6f4;
+  --color-canvas: #071a17;
+  --color-sidebar: #0b211b;
+  --color-panel: #0b211b;
+  --color-card: #102a22;
+  --color-elevated: #15382c;
+  --color-primary: #10b981;
+  --color-primary-soft: #10b981;
+  --color-primary-pale: #15382c;
+  --color-accent: #10b981;
+  --color-ink: #f0fdf4;
+  --color-muted: #a7bdb3;
+  --color-line: #25443a;
+  --color-cleared: #34d399;
+  --color-hold: #f15b65;
+  --color-pending: #fbbf24;
   --font-sans: "Segoe UI", system-ui, sans-serif;
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
+@utility brand-gradient {
+  background-image: linear-gradient(115deg, #052e2b 0%, #047857 50%, #34d399 100%);
+}
+
+@utility brand-gradient-solid {
+  background-image: linear-gradient(115deg, #052e2b 0%, #047857 70%, #059669 100%);
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   font-family: var(--font-sans);
-  background: var(--color-dnsc-canvas);
-  color: var(--color-dnsc-ink);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #34d399;
+  outline-offset: 1px;
+}
+
+button.bg-primary,
+a.bg-primary {
+  background-color: #047857;
+  background-image: none;
+  box-shadow: none;
+}
+
+button.bg-primary:hover:not(:disabled),
+a.bg-primary:hover {
+  background-color: #059669;
+}
+
+button.bg-primary:disabled {
+  background-image: none;
+  background-color: #25443a;
+  color: #71877d;
+  box-shadow: none;
+  opacity: 1;
 }

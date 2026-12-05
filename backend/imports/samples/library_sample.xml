@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<library_records>
+  <record>
+    <student_id>2026-0001</student_id>
+    <unreturned_books>0</unreturned_books>
+    <unpaid_fines>0.00</unpaid_fines>
+  </record>
+  <record>
+    <student_id>2026-0002</student_id>
+    <unreturned_books>2</unreturned_books>
+    <unpaid_fines>150.00</unpaid_fines>
+  </record>
+  <record>
+    <student_id>2026-0003</student_id>
+    <unreturned_books>0</unreturned_books>
+    <unpaid_fines>0.00</unpaid_fines>
+  </record>
+</library_records>

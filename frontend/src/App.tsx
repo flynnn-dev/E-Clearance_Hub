@@ -1,5 +1,10 @@
-import { SetupPage } from "./pages/SetupPage";
+import { AuthProvider } from "./features/auth/AuthProvider";
+import { AppRoutes } from "./routes/AppRoutes";
 
 export default function App() {
-  return <SetupPage />;
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  );
 }

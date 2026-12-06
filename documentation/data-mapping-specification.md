@@ -21,7 +21,10 @@ Root element: `<library_records>` (or `<records>`) containing `<record>` / `<bor
 
 | Source field | Target field | Transformation | Reject condition |
 |---|---|---|---|
-| `student_id` / `studentId` / `student_number` | `LibraryRecord.student` | Trim and look up `Student.student_id` | Missing, invalid format, duplicate in file, or unknown student ID |
+| `student_id` / `studentId` / `student_number` / `studentNo` | `LibraryRecord.student` | Trim and look up `Student.student_id` | Missing, invalid format, duplicate in file, or unknown student ID |
+| `name` | Checked, not stored on the library row | Require `LAST, First M.` when the tag is present | Name is present but not in that format |
+| `program` | Checked, not stored on the library row | Allow `BSA`, `BSED-MATH`, `BSCRIM`, `BSIT`, `BSIS` when the tag is present | Unknown code such as `BSHM` |
+| `lastBorrowed` | Checked, not stored on the library row | Accept `YYYY-MM-DD` or `MM/DD/YYYY` when the tag is present | Impossible calendar date such as `31/09/2026` |
 | `unreturned_books` / `unreturnedBooks` / `books` | `LibraryRecord.unreturned_books` | Parse whole integer | Missing, non-numeric, negative, or > 10000 |
 | `unpaid_fines` / `unpaidFines` / `fines` | `LibraryRecord.unpaid_fines` | Strip commas, quantize to `Decimal("0.01")` | Missing, non-numeric, negative, or > 2 decimal places |
 | Derived clearance status | `OfficeClearance(LIBRARY).status` | `HOLD` if `unreturned_books > 0` or `unpaid_fines > 0`, else `CLEARED` | File contains `<!DOCTYPE` or `<!ENTITY` or malformed XML |
@@ -32,9 +35,9 @@ Root element: `<library_records>` (or `<records>`) containing `<record>` / `<bor
 
 | Source field | Target field | Transformation | Reject condition |
 |---|---|---|---|
-| `student_id` / `studentId` / `student_number` | `AccountingRecord.student` | Trim and look up `Student.student_id` | Missing, invalid format, duplicate in file, or unknown student ID |
-| `outstanding_balance` / `balance` / `amount` | `AccountingRecord.outstanding_balance` | Strip commas (e.g. `"1,250.50"`), quantize to `Decimal("0.01")` | Missing, non-numeric, negative, or > 2 decimal places |
-| `transaction_date` / `date` | `AccountingRecord.transaction_date` | Parse ISO `YYYY-MM-DD` | Missing, wrong format, or invalid calendar date |
+| `student_id` / `studentId` / `student_number` / `studentNo` | `AccountingRecord.student` | Trim and look up `Student.student_id`. Header match ignores case, so `StudentNo` is accepted | Missing, invalid format, duplicate in file, or unknown student ID |
+| `outstanding_balance` / `balance` / `amount` | `AccountingRecord.outstanding_balance` | Strip commas (e.g. `"1,500.00"` or `"10,450.50"`), quantize to `Decimal("0.01")`. `Balance` matches `balance` | Missing, non-numeric, negative, or > 2 decimal places |
+| `transaction_date` / `date` / `LastPaymentDate` | `AccountingRecord.transaction_date` | Parse ISO `YYYY-MM-DD` | Missing, wrong format, or invalid calendar date |
 | Row column structure | Row integrity | Validate via `csv.DictReader` | Corrupted row (`None` key or `None` value) or missing required CSV headers |
 | Derived clearance status | `OfficeClearance(ACCOUNTING).status` | `HOLD` if `outstanding_balance > 0`, else `CLEARED` | — |
 

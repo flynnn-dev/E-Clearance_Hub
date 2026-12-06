@@ -21,16 +21,19 @@ STUDENT_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]{4,32}$")
 XML_UNSAFE_PATTERN = re.compile(r"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 
 LIBRARY_ALIASES = {
-    "student_id": ("student_id", "studentId", "student_number"),
+    "student_id": ("student_id", "studentId", "student_number", "studentNo"),
     "unreturned_books": ("unreturned_books", "unreturnedBooks", "books"),
     "unpaid_fines": ("unpaid_fines", "unpaidFines", "fines"),
 }
 
 ACCOUNTING_ALIASES = {
-    "student_id": ("student_id", "studentId", "student_number"),
+    "student_id": ("student_id", "studentId", "student_number", "studentNo"),
     "outstanding_balance": ("outstanding_balance", "balance", "amount"),
-    "transaction_date": ("transaction_date", "date"),
+    "transaction_date": ("transaction_date", "date", "LastPaymentDate", "last_payment_date"),
 }
+
+LIBRARY_NAME_PATTERN = re.compile(r"^[A-Z]+(?: [A-Z]+)*, [A-Z][a-z]+(?: [A-Z][a-z]+)* [A-Z]\.$")
+LIBRARY_PROGRAMS = {"BSA", "BSED-MATH", "BSCRIM", "BSIT", "BSIS"}
 
 
 def _parse_money(raw_value: str) -> Decimal | None:
@@ -66,6 +69,39 @@ def _parse_iso_date(raw_value: str) -> date | None:
         return date.fromisoformat(cleaned)
     except ValueError:
         return None
+
+
+def _parse_borrow_date(raw_value: str) -> date | None:
+    cleaned = raw_value.strip()
+    if not cleaned:
+        return None
+    iso = _parse_iso_date(cleaned)
+    if iso is not None:
+        return iso
+    if not re.fullmatch(r"\d{2}/\d{2}/\d{4}", cleaned):
+        return None
+    month_text, day_text, year_text = cleaned.split("/")
+    try:
+        return date(int(year_text), int(month_text), int(day_text))
+    except ValueError:
+        return None
+
+
+def _folded_fields(source: dict) -> dict[str, str]:
+    folded = {}
+    for key, value in source.items():
+        if key is None:
+            continue
+        folded[str(key).strip().lower()] = value.strip() if isinstance(value, str) else ""
+    return folded
+
+
+def _value_for(source: dict, aliases: tuple[str, ...]) -> str:
+    folded = _folded_fields(source)
+    for alias in aliases:
+        if alias.lower() in folded:
+            return folded[alias.lower()]
+    return ""
 
 
 def _log_rejection(
@@ -137,14 +173,7 @@ def _extract_xml_fields(element: ET.Element) -> dict[str, str]:
     for child in element:
         tag = child.tag.split("}")[-1]
         raw[tag] = (child.text or "").strip()
-    mapped = {}
-    for target, aliases in LIBRARY_ALIASES.items():
-        for alias in aliases:
-            if alias in raw:
-                mapped[target] = raw[alias]
-                break
-        else:
-            mapped[target] = ""
+    mapped = {target: _value_for(raw, aliases) for target, aliases in LIBRARY_ALIASES.items()}
     return mapped, raw
 
 
@@ -154,15 +183,7 @@ def _extract_csv_fields(row: dict) -> tuple[dict[str, str], dict]:
         if key is None:
             continue
         normalized[key.strip()] = value.strip() if isinstance(value, str) else value
-    mapped = {}
-    for target, aliases in ACCOUNTING_ALIASES.items():
-        for alias in aliases:
-            if alias in normalized:
-                val = normalized[alias]
-                mapped[target] = val if isinstance(val, str) else ""
-                break
-        else:
-            mapped[target] = ""
+    mapped = {target: _value_for(normalized, aliases) for target, aliases in ACCOUNTING_ALIASES.items()}
     return mapped, normalized
 
 
@@ -245,61 +266,42 @@ def import_library_xml(raw_bytes: bytes, file_name: str, actor=None) -> ImportLo
             )
             continue
 
+        problems: list[str] = []
         if not STUDENT_ID_PATTERN.fullmatch(student_id):
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.LIBRARY_XML,
-                raw,
-                "Invalid student_id format.",
-            )
-            continue
+            problems.append("Invalid student_id format.")
 
+        name = _value_for(raw, ("name",))
+        program = _value_for(raw, ("program", "program_code"))
+        borrowed = _value_for(raw, ("lastBorrowed", "last_borrowed"))
+        if name and LIBRARY_NAME_PATTERN.fullmatch(name) is None:
+            problems.append("Borrower name must use LAST, First M. format.")
+        if program and program not in LIBRARY_PROGRAMS:
+            problems.append("Unknown program code.")
+        if borrowed and _parse_borrow_date(borrowed) is None:
+            problems.append("Impossible borrow date.")
         if student_id in seen_ids:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.LIBRARY_XML,
-                raw,
-                "Duplicate student_id in XML file.",
-            )
-            continue
+            problems.append("Duplicate student_id in XML file.")
 
         books = _parse_non_negative_int(books_raw)
         if books is None:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.LIBRARY_XML,
-                raw,
-                "unreturned_books must be a non-negative whole number.",
-            )
-            continue
-
+            problems.append("unreturned_books must be a non-negative whole number.")
         fines = _parse_money(fines_raw)
         if fines is None:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.LIBRARY_XML,
-                raw,
-                "unpaid_fines must be a valid non-negative monetary amount.",
-            )
-            continue
+            problems.append("unpaid_fines must be a valid non-negative monetary amount.")
 
-        student = Student.objects.filter(student_id=student_id).first()
-        if student is None:
+        student = None
+        if "Invalid student_id format." not in problems:
+            student = Student.objects.filter(student_id=student_id).first()
+            if student is None:
+                problems.append("Unknown student_id: not found in the Registrar/Hub masterlist.")
+        if problems:
             rejected += 1
             _log_rejection(
                 import_log,
                 file_name,
                 ImportLog.SourceType.LIBRARY_XML,
                 raw,
-                "Unknown student_id: not found in the Registrar/Hub masterlist.",
+                " ".join(problems),
             )
             continue
 
@@ -363,8 +365,9 @@ def import_accounting_csv(raw_bytes: bytes, file_name: str, actor=None) -> Impor
         return _finalize_import_log(import_log, 0, 1, "CSV header row is missing.")
 
     headers = {name.strip() for name in reader.fieldnames if name}
+    folded_headers = {name.lower() for name in headers}
     has_required_headers = all(
-        any(alias in headers for alias in aliases)
+        any(alias.lower() in folded_headers for alias in aliases)
         for aliases in ACCOUNTING_ALIASES.values()
     )
     if not has_required_headers:
@@ -403,72 +406,36 @@ def import_accounting_csv(raw_bytes: bytes, file_name: str, actor=None) -> Impor
         balance_raw = mapped["outstanding_balance"]
         date_raw = mapped["transaction_date"]
 
-        if not student_id or balance_raw == "" or not date_raw:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.ACCOUNTING_CSV,
-                raw,
-                "Missing required field (student_id, outstanding_balance, or transaction_date).",
-            )
-            continue
+        problems: list[str] = []
+        if not student_id or balance_raw == "":
+            problems.append("Missing required field (student_id, outstanding_balance, or transaction_date).")
+        elif not date_raw:
+            problems.append("Missing transaction_date.")
+        if student_id and STUDENT_ID_PATTERN.fullmatch(student_id) is None:
+            problems.append("Invalid student_id format.")
+        if student_id and student_id in seen_ids:
+            problems.append("Duplicate student_id in CSV file.")
 
-        if not STUDENT_ID_PATTERN.fullmatch(student_id):
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.ACCOUNTING_CSV,
-                raw,
-                "Invalid student_id format.",
-            )
-            continue
+        balance = _parse_money(balance_raw) if balance_raw != "" else None
+        if balance_raw != "" and balance is None:
+            problems.append("Invalid monetary amount for outstanding_balance.")
+        tx_date = _parse_iso_date(date_raw) if date_raw else None
+        if date_raw and tx_date is None:
+            problems.append("Invalid transaction_date (expected YYYY-MM-DD).")
 
-        if student_id in seen_ids:
+        student = None
+        if student_id and STUDENT_ID_PATTERN.fullmatch(student_id):
+            student = Student.objects.filter(student_id=student_id).first()
+            if student is None:
+                problems.append("Unknown student_id: not found in the Registrar/Hub masterlist.")
+        if problems or balance is None or tx_date is None or student is None:
             rejected += 1
             _log_rejection(
                 import_log,
                 file_name,
                 ImportLog.SourceType.ACCOUNTING_CSV,
                 raw,
-                "Duplicate student_id in CSV file.",
-            )
-            continue
-
-        balance = _parse_money(balance_raw)
-        if balance is None:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.ACCOUNTING_CSV,
-                raw,
-                "Invalid monetary amount for outstanding_balance.",
-            )
-            continue
-
-        tx_date = _parse_iso_date(date_raw)
-        if tx_date is None:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.ACCOUNTING_CSV,
-                raw,
-                "Invalid transaction_date (expected YYYY-MM-DD).",
-            )
-            continue
-
-        student = Student.objects.filter(student_id=student_id).first()
-        if student is None:
-            rejected += 1
-            _log_rejection(
-                import_log,
-                file_name,
-                ImportLog.SourceType.ACCOUNTING_CSV,
-                raw,
-                "Unknown student_id: not found in the Registrar/Hub masterlist.",
+                " ".join(problems) or "Accounting row could not be imported.",
             )
             continue
 

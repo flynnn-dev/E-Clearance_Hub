@@ -101,6 +101,63 @@ class LibraryXmlImportTests(TestCase):
         self.assertEqual(log.processed_records, 0)
         self.assertEqual(log.rejected_records, 1)
 
+    def test_starter_library_names_keep_good_rows_and_reject_planted_rows(self):
+        xml_bytes = b"""<?xml version="1.0" encoding="UTF-8"?>
+<borrowers>
+  <borrower>
+    <name>MORALES, Rhea B.</name>
+    <studentNo>2026-0001</studentNo>
+    <program>BSIT</program>
+    <lastBorrowed>10/27/2026</lastBorrowed>
+    <unreturnedBooks>0</unreturnedBooks>
+    <unpaidFines>0.00</unpaidFines>
+  </borrower>
+  <borrower>
+    <name>PASCUAL Ramil</name>
+    <studentNo>2026-0002</studentNo>
+    <program>BSIT</program>
+    <lastBorrowed>09/10/2026</lastBorrowed>
+    <unreturnedBooks>0</unreturnedBooks>
+    <unpaidFines>0.00</unpaidFines>
+  </borrower>
+  <borrower>
+    <name>TORRES, Ana B.</name>
+    <studentNo>2026-0003</studentNo>
+    <program>BSHM</program>
+    <lastBorrowed>31/09/2026</lastBorrowed>
+    <unreturnedBooks>0</unreturnedBooks>
+    <unpaidFines>15.00</unpaidFines>
+  </borrower>
+  <borrower>
+    <name>MORALES, Rhea B.</name>
+    <studentNo>2026-0001</studentNo>
+    <program>BSIT</program>
+    <lastBorrowed>10/20/2026</lastBorrowed>
+    <unreturnedBooks>0</unreturnedBooks>
+    <unpaidFines>-5.00</unpaidFines>
+  </borrower>
+  <borrower>
+    <name>CRUZ, Ella M.</name>
+    <studentNo>2026-1234</studentNo>
+    <program>BSIT</program>
+    <lastBorrowed>09/15/2026</lastBorrowed>
+    <unreturnedBooks>1</unreturnedBooks>
+    <unpaidFines>0.00</unpaidFines>
+  </borrower>
+</borrowers>"""
+
+        log = import_library_xml(xml_bytes, "library_export_2026-11-20.xml")
+        reasons = list(RejectedRecord.objects.filter(import_log=log).values_list("rejection_reason", flat=True))
+
+        self.assertEqual(log.processed_records, 1)
+        self.assertEqual(log.rejected_records, 4)
+        self.assertTrue(any("LAST, First M." in reason for reason in reasons))
+        self.assertTrue(any("Unknown program code." in reason and "Impossible borrow date." in reason for reason in reasons))
+        self.assertTrue(any("Duplicate student_id" in reason and "non-negative" in reason for reason in reasons))
+        self.assertTrue(any("Unknown student_id" in reason for reason in reasons))
+        cleared = OfficeClearance.objects.get(student__student_id="2026-0001", office__office_code="LIBRARY")
+        self.assertEqual(cleared.status, "CLEARED")
+
 
 class AccountingCsvImportTests(TestCase):
     @classmethod
@@ -132,6 +189,28 @@ class AccountingCsvImportTests(TestCase):
         self.assertEqual(acc_1.status, "CLEARED")
         self.assertEqual(acc_2.status, "HOLD")
         self.assertIn("1250.50", acc_2.hold_reason)
+
+    def test_starter_accounting_columns_keep_comma_amounts_and_reject_planted_rows(self):
+        csv_bytes = (
+            "StudentNo,Name,Term,Assessed,Paid,Balance,LastPaymentDate\n"
+            '2026-0001,"Sample, One",1S 2026-2027,"9,200.00","9,200.00",0.00,2026-09-11\n'
+            '2026-0002,"Sample, Two",1S 2026-2027,"10,450.50","8,950.50","1,500.00",2026-10-27\n'
+            '2026-0003,"Sample, Three",1S 2026-2027,"10,450.50",0.00,"10,450.50",\n'
+            '2023-55555,"Ghost, Student",1S 2026-2027,"9,200.00",0.00,"9,200.00",\n'
+            '2026-0001,dup row,1S 2026-2027,"9,200.00",abc,x,2026-13-01\n'
+        ).encode("utf-8")
+
+        log = import_accounting_csv(csv_bytes, "accounting_balances_2026-11-20.csv")
+        reasons = list(RejectedRecord.objects.filter(import_log=log).values_list("rejection_reason", flat=True))
+
+        self.assertEqual(log.processed_records, 2)
+        self.assertEqual(log.rejected_records, 3)
+        self.assertTrue(any(reason == "Missing transaction_date." for reason in reasons))
+        self.assertTrue(any("Missing transaction_date." in reason and "Unknown student_id" in reason for reason in reasons))
+        self.assertTrue(any("Duplicate student_id" in reason and "Invalid monetary amount" in reason and "Invalid transaction_date" in reason for reason in reasons))
+        held = OfficeClearance.objects.get(student__student_id="2026-0002", office__office_code="ACCOUNTING")
+        self.assertEqual(held.status, "HOLD")
+        self.assertIn("1500.00", held.hold_reason)
 
 
 class ImportApiPermissionTests(TestCase):

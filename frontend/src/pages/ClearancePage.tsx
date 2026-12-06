@@ -193,11 +193,19 @@ export function ClearancePage() {
 
   const summary = result?.summary ?? emptySummary;
   const pageCount = Math.max(1, Math.ceil((result?.count ?? 0) / 5));
+  const officeColumn: DataColumn<ClearanceStudent> | null = isAdmin
+    ? null
+    : {
+        key: "office",
+        header: user?.office?.office_name ?? "This office",
+        render: (row) => <StatusBadge status={row.offices[0]?.status ?? "PENDING"} />,
+      };
   const columns: DataColumn<ClearanceStudent>[] = [
     { key: "id", header: "Student ID", render: (row) => row.student.student_id },
     { key: "name", header: "Name", render: (row) => row.student.full_name },
     { key: "program", header: "Program", render: (row) => row.student.program },
     { key: "year", header: "Year", render: (row) => `Year ${row.student.year_level}` },
+    ...(officeColumn ? [officeColumn] : []),
     { key: "overall", header: "Overall", render: (row) => <StatusBadge status={row.overall_status} /> },
     {
       key: "actions",

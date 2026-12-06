@@ -34,6 +34,9 @@ if not SECRET_KEY:
 DEBUG = env_bool("DEBUG", False)
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", *env_list("ALLOWED_HOSTS")]
+if os.getenv("RAILWAY_ENVIRONMENT"):
+    # Railway assigns a public hostname when the service is deployed.
+    ALLOWED_HOSTS.append(".up.railway.app")
 
 INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
@@ -134,13 +137,21 @@ _LOCAL_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
-CORS_ALLOWED_ORIGINS = [*_LOCAL_ORIGINS, *env_list("CORS_ALLOWED_ORIGINS")]
-# Preview and production frontends on Vercel. The React app sends a token
-# header, so another Vercel site still cannot read this app's login.
+CORS_ALLOWED_ORIGINS = [
+    *_LOCAL_ORIGINS,
+    "https://e-clearance-hub.vercel.app",
+    *env_list("CORS_ALLOWED_ORIGINS"),
+]
+# Preview deployments use a different hostname on each build.
 CORS_ALLOWED_ORIGIN_REGEXES = [r"^https://[\w.-]+\.vercel\.app$"]
+# The public site calls Django on this computer. Chrome asks permission first.
+CORS_ALLOW_PRIVATE_NETWORK = True
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
 CSRF_TRUSTED_ORIGINS = [*_LOCAL_ORIGINS, *env_list("CSRF_TRUSTED_ORIGINS")]
+railway_public_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN")
+if railway_public_domain:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{railway_public_domain}")
 
 MAILERS = {
     "default": {

@@ -1,0 +1,4 @@
+[deploy]
+startCommand = "bash start_railway.sh"
+healthcheckPath = "/api/health/"
+restartPolicyType = "ON_FAILURE"

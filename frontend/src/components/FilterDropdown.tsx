@@ -15,7 +15,7 @@ export function FilterDropdown({ label, value, options, onChange }: FilterDropdo
     <label className="block text-sm font-medium text-ink">
       {label}
       <select
-        className="mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm outline-none focus:border-primary"
+        className="mt-1 h-10 w-full rounded-lg border border-line bg-card px-3 text-sm font-normal outline-none focus:border-primary"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

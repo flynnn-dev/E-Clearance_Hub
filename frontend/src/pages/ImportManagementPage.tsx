@@ -153,7 +153,7 @@ export function ImportManagementPage() {
             ) : (
               <div>
                 <p className="text-sm font-medium text-ink">Assigned office format</p>
-                <p className="mt-2 rounded-lg border border-line bg-primary-pale px-3 py-2 text-sm font-medium text-ink">
+                <p className="mt-1 flex h-10 items-center rounded-lg border border-line bg-primary-pale px-3 text-sm font-normal text-ink">
                   {sourceType === "LIBRARY_XML" ? "Library XML (.xml)" : "Accounting CSV (.csv)"}
                 </p>
               </div>

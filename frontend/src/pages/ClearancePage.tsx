@@ -362,6 +362,11 @@ export function ClearancePage() {
                 onChange={(event) => setAffairsDesc(event.target.value)}
                 placeholder="Example: Organization clearance pending"
               />
+              {affairsStatus === "HOLD" ? (
+                <span className="mt-1 block text-xs font-normal leading-5 text-muted">
+                  On a hold, the student sees this description as what they need to do.
+                </span>
+              ) : null}
             </label>
             <label className="block text-sm font-medium" htmlFor="sa-status">
               Clearance status
@@ -399,7 +404,7 @@ export function ClearancePage() {
             onSubmit={(event) => {
               event.preventDefault();
               if (nextStatus === "HOLD" && reason.trim().length < 3) {
-                setFormError("Enter a hold reason before saving.");
+                setFormError("Write a comment of at least 3 characters so the student knows what to do.");
                 return;
               }
               setConfirming(true);
@@ -442,15 +447,18 @@ export function ClearancePage() {
             </label>
             {nextStatus === "HOLD" ? (
               <label className="block text-sm font-medium" htmlFor="hold-reason">
-                Hold reason
+                Comment for the student
                 <textarea
                   id="hold-reason"
                   className={fieldClass}
                   rows={3}
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="Example: Unreturned books"
+                  placeholder="Example: Return the borrowed books to the library desk."
                 />
+                <span className="mt-1 block text-xs font-normal leading-5 text-muted">
+                  The student sees this on the dashboard and My Clearance.
+                </span>
               </label>
             ) : null}
             {formError ? (
@@ -474,7 +482,7 @@ export function ClearancePage() {
           title="Save this clearance decision?"
           message={
             nextStatus === "HOLD"
-              ? "This hold will become the overall status until it is removed."
+              ? "The student will see this comment and must finish it before the office can clear them."
               : "The overall status will be recalculated from all four offices."
           }
           confirmLabel="Save decision"
@@ -497,7 +505,9 @@ export function ClearancePage() {
                   <p className="text-muted">
                     {event.actor_name || "Unknown account"} · {formatWhen(event.created_at)}
                   </p>
-                  {event.hold_reason ? <p>{event.hold_reason}</p> : null}
+                  {event.new_status === "HOLD" && event.hold_reason ? (
+                    <p>What to do: {event.hold_reason}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

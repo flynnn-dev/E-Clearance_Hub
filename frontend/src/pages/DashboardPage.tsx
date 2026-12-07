@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { ClearanceProgressChart } from "../components/charts/ClearanceProgressChart";
 import { DashboardCard } from "../components/DashboardCard";
 import { EmptyState } from "../components/EmptyState";
+import { HoldComments } from "../components/HoldComments";
 import { SkeletonLoader } from "../components/SkeletonLoader";
 import { StatusBadge } from "../components/StatusBadge";
 import { StudentClearanceModal } from "../components/StudentClearanceModal";
@@ -99,6 +100,7 @@ function StudentDashboard() {
           <DashboardCard label="Offices on HOLD" value={String(onHold)} hint="An office hold blocks overall clearance." />
         </div>
       ) : null}
+      {clearance ? <HoldComments offices={clearance.offices} /> : null}
       {missing ? (
         <EmptyState
           title="No linked student record"
@@ -169,7 +171,9 @@ function StudentDashboard() {
                     <p className="font-medium text-ink">{office.office_name}</p>
                     <StatusBadge status={office.status} />
                   </div>
-                  {office.hold_reason ? <p className="mt-2 text-sm text-hold">{office.hold_reason}</p> : null}
+                  {office.status === "HOLD" && office.hold_reason ? (
+                    <p className="mt-2 text-sm text-hold">What to do: {office.hold_reason}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -187,6 +191,9 @@ function StudentDashboard() {
                     {event.office_name}: {event.previous_status} to {event.new_status}
                   </p>
                   <p className="mt-1 text-muted">{new Date(event.created_at).toLocaleString()}</p>
+                  {event.new_status === "HOLD" && event.hold_reason ? (
+                    <p className="mt-1 text-hold">What to do: {event.hold_reason}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

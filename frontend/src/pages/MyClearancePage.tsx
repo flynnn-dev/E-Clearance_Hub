@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "../components/EmptyState";
+import { HoldComments } from "../components/HoldComments";
 import { SkeletonLoader } from "../components/SkeletonLoader";
 import { StatusBadge } from "../components/StatusBadge";
 import { StudentClearanceModal } from "../components/StudentClearanceModal";
@@ -103,6 +104,7 @@ export function MyClearancePage() {
           View office clearance
         </button>
       </section>
+      <HoldComments offices={record.offices} />
       {detailsOpen ? <StudentClearanceModal source="me" onClose={() => setDetailsOpen(false)} /> : null}
       <section className="rounded-2xl border border-line bg-card p-5 shadow-sm">
         <h2 className="text-base font-semibold">History</h2>
@@ -116,7 +118,9 @@ export function MyClearancePage() {
                 <p className="text-muted">
                   {event.actor_name || "Unknown account"} · {formatWhen(event.created_at)}
                 </p>
-                {event.hold_reason ? <p>{event.hold_reason}</p> : null}
+                {event.new_status === "HOLD" && event.hold_reason ? (
+                  <p>What to do: {event.hold_reason}</p>
+                ) : null}
               </li>
             ))}
           </ul>

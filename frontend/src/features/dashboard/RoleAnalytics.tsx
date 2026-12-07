@@ -236,7 +236,7 @@ export function RoleAnalytics() {
           <input
             type="date"
             value={filters.dateFrom}
-            className="mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm"
+            className="mt-1 h-10 w-full rounded-lg border border-line bg-card px-3 text-sm font-normal outline-none focus:border-primary"
             onChange={(event) => set({ dateFrom: event.target.value })}
           />
         </label>
@@ -245,7 +245,7 @@ export function RoleAnalytics() {
           <input
             type="date"
             value={filters.dateTo}
-            className="mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm"
+            className="mt-1 h-10 w-full rounded-lg border border-line bg-card px-3 text-sm font-normal outline-none focus:border-primary"
             onChange={(event) => set({ dateTo: event.target.value })}
           />
         </label>

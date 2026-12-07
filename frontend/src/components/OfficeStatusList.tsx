@@ -26,7 +26,9 @@ export function OfficeStatusList({
         >
           <div className="min-w-0">
             <p className="text-sm font-medium break-words">{office.office_name}</p>
-            {office.hold_reason ? <p className="mt-1 text-xs leading-5 text-hold">{office.hold_reason}</p> : null}
+            {office.status === "HOLD" && office.hold_reason ? (
+              <p className="mt-1 text-xs leading-5 text-hold">What to do: {office.hold_reason}</p>
+            ) : null}
           </div>
           <StatusBadge status={office.status} />
         </li>

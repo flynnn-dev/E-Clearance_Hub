@@ -135,7 +135,9 @@ export function StudentClearanceModal({ studentPk, source, onClose, onUpdate }: 
                           <p className="text-muted">
                             {event.actor_name || "Unknown account"} · {formatWhen(event.created_at)}
                           </p>
-                          {event.hold_reason ? <p className="text-hold">{event.hold_reason}</p> : null}
+                          {event.new_status === "HOLD" && event.hold_reason ? (
+                            <p className="text-ink">What to do: {event.hold_reason}</p>
+                          ) : null}
                         </li>
                       ))}
                     </ul>

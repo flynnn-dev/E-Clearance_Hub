@@ -68,7 +68,7 @@ def apply_office_decision(record: OfficeClearance, status: str, hold_reason: str
     if status == OfficeClearance.Status.HOLD:
         if not REASON_PATTERN.fullmatch(reason):
             raise ValidationError(
-                {"hold_reason": "A hold needs a reason using letters, numbers, and simple punctuation."}
+                {"hold_reason": "Write a comment telling the student what to do. Use letters, numbers, and simple punctuation."}
             )
     elif reason:
         raise ValidationError({"hold_reason": "A reason is stored only for a hold."})
